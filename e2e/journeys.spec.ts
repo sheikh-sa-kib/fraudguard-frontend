@@ -115,12 +115,13 @@ test('save, undo and saved list agree', async ({ page }) => {
 
 test('history filters survive a visit to a report', async ({ page }) => {
   await page.goto('/history')
-  await page.getByLabel('Verdict').selectOption('false')
+  await page.getByRole('combobox', { name: 'Verdict' }).click()
+  await page.getByRole('option', { name: 'False' }).click()
   await expect(page.getByText('2 checks')).toBeVisible()
   await page.getByRole('link', { name: 'This waterfall flows uphill' }).click()
   await expect(heading(page, 'This waterfall flows uphill')).toBeVisible()
   await page.goBack()
-  await expect(page.getByLabel('Verdict')).toHaveValue('false')
+  await expect(page.getByRole('combobox', { name: 'Verdict' })).toHaveText('False')
   await page.getByLabel('Search').fill('zzz')
   await expect(page.getByText('No checks match')).toBeVisible()
   await page.getByRole('button', { name: 'Clear filters' }).click()
@@ -149,7 +150,13 @@ test('phone: menu drawer, Escape and filter sheet', async ({ page }) => {
   await page.getByRole('dialog').getByRole('link', { name: 'History' }).click()
   await expect(heading(page, 'History')).toBeVisible()
   await page.getByRole('button', { name: 'Filters' }).click()
-  await page.getByRole('dialog').getByLabel('Type').selectOption('audio')
+  const type = page.getByRole('dialog').getByRole('combobox', { name: 'Type' })
+  await type.click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await type.click()
+  await page.getByRole('option', { name: 'Audio' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Show 1 check' }).click()
   await expect(page.getByText('1 check', { exact: true })).toBeVisible()
 })
@@ -196,3 +203,116 @@ test('home attach button and logo link', async ({ page }) => {
   await page.getByRole('link', { name: 'FraudGuard' }).click()
   await expect(heading(page, 'Check before you share.')).toBeVisible()
 })
+
+test('dropdown works with the keyboard and closes on outside click', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 480 }) // Short enough to scroll.
+  await page.goto('/history')
+  const verdict = page.getByRole('combobox', { name: 'Verdict' })
+  const list = page.getByRole('listbox', { name: 'Verdict' })
+  await verdict.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(list).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.locator(`[id="${await verdict.getAttribute('aria-activedescendant')}"]`)).toHaveText('Verified')
+  await page.keyboard.type('mis')
+  await page.keyboard.press('Enter')
+  await expect(verdict).toHaveText('Misleading')
+  await expect(verdict).toBeFocused()
+  await expect(list).toHaveCount(0)
+
+  await verdict.click()
+  await expect(page.getByRole('option', { name: 'Misleading' })).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('heading', { name: 'History' }).click()
+  await expect(list).toHaveCount(0)
+  await verdict.click()
+  await verdict.click()
+  await expect(list).toHaveCount(0)
+
+  await verdict.click()
+  await page.evaluate(() => window.dispatchEvent(new Event('scroll')))
+  await expect(list).toBeVisible()
+  await page.mouse.move(900, 400)
+  await page.mouse.wheel(0, 200)
+  await expect(list).toHaveCount(0)
+})
+
+for (const width of [390, 768, 1009, 1100, 1366, 1440]) {
+  test(`dropdowns line up with their fields at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/history')
+    if (width < 768) await page.getByRole('button', { name: 'Filters' }).click()
+    for (const name of ['Verdict', 'Type', 'Status', 'Date']) {
+      const field = page.getByRole('combobox', { name })
+      await field.click()
+      const list = page.getByRole('listbox', { name })
+      await expect(list).toBeVisible()
+      await page.waitForTimeout(350)
+      const [a, b] = [(await field.boundingBox())!, (await list.boundingBox())!]
+      expect(Math.abs(a.x - b.x) + Math.abs(a.width - b.width), name).toBeLessThan(1)
+      expect(await list.evaluate((node) => node.scrollHeight - node.clientHeight), `${name} scrolls`).toBe(0)
+      expect(await list.evaluate((node) => [...node.querySelectorAll('.truncate')].filter((text) => text.scrollWidth > text.clientWidth).length), `${name} is cut off`).toBe(0)
+      await page.keyboard.press('Escape')
+      await expect(list).toHaveCount(0)
+    }
+  })
+}
+
+test('custom dates: pick a range, keyboard, cancel', async ({ page }) => {
+  await page.goto('/history')
+  const field = page.getByRole('combobox', { name: 'Date' })
+  const calendar = page.getByRole('dialog', { name: 'Choose dates' })
+  const open = async () => {
+    await field.click()
+    await page.getByRole('option', { name: 'Custom dates' }).click()
+    await expect(calendar).toBeVisible()
+  }
+  await open()
+  await page.keyboard.press('Escape')
+  await expect(calendar).toHaveCount(0)
+  await expect(field).toBeFocused()
+  await expect(field).toHaveText('Any date')
+
+  await open()
+  await calendar.getByRole('button', { name: 'Previous month' }).click()
+  await calendar.getByRole('gridcell').getByText('20', { exact: true }).click()
+  await expect(calendar.getByText('Pick an end date')).toBeVisible()
+  await calendar.getByRole('gridcell').getByText('10', { exact: true }).click()
+  await calendar.getByRole('button', { name: 'Apply' }).click()
+  await expect(field).toHaveText(/10.*20/)
+
+  await open()
+  await page.keyboard.press('PageDown')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowLeft')
+  await expect(calendar).toBeVisible()
+  await page.getByRole('heading', { name: 'History' }).click()
+  await expect(calendar).toHaveCount(0)
+  await expect(field).toHaveText(/10.*20/)
+})
+
+test('sidebar collapses to icons and stays that way', async ({ page }) => {
+  await page.goto('/dashboard')
+  const side = page.locator('aside')
+  await page.getByRole('button', { name: 'Hide sidebar' }).click()
+  await expect.poll(async () => (await side.boundingBox())!.width).toBe(76)
+  await page.reload()
+  expect((await side.boundingBox())!.width).toBe(76)
+  await side.getByRole('link', { name: 'History' }).click()
+  await expect(heading(page, 'History')).toBeVisible()
+  await page.getByRole('button', { name: 'Show sidebar' }).click()
+  await expect.poll(async () => (await side.boundingBox())!.width).toBe(244)
+})
+
+for (const width of [1366, 2049, 2560]) {
+  test(`app pages fill the panel at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 })
+    for (const path of ['/dashboard', '/checks/new', '/history', '/reports/tram', '/saved', '/settings', '/help']) {
+      await page.goto(path)
+      await expect(page.locator('h1')).toBeVisible()
+      const box = (await page.locator('main > div > *').first().boundingBox())!
+      const side = (await page.locator('aside').boundingBox())!
+      expect(box.x - (side.x + side.width), `${path} left`).toBeLessThan(60)
+      expect(width - (box.x + box.width), `${path} right`).toBeLessThan(60)
+    }
+  })
+}

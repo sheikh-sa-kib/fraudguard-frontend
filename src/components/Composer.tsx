@@ -122,7 +122,6 @@ export function Composer({ compact = false }: { compact?: boolean }) {
             event.preventDefault()
             onSubmit()
           }}
-          className={compact ? '' : 'max-w-3xl'}
         >
           <div className={slot}>
             <label htmlFor={`${id}-${mode}`} className={compact ? 'sr-only' : 'mb-2 block font-semibold text-ink'}>

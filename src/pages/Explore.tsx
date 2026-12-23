@@ -3,8 +3,9 @@ import { useState } from 'react'
 import { Button } from '../components/Button'
 import { PageHeader } from '../components/PageHeader'
 import { PublicCard, PublicGridSkeleton } from '../components/PublicCard'
+import { Select } from '../components/Select'
 import { EmptyState, ErrorState } from '../components/States'
-import { VERDICTS } from '../components/Verdict'
+import { VERDICT_OPTIONS } from '../components/Verdict'
 import { NO_FILTERS, filterChecks } from '../lib/filters'
 import { usePublicReports } from '../lib/queries'
 
@@ -32,19 +33,7 @@ export default function Explore() {
             className="field pl-10"
           />
         </div>
-        <div>
-          <label htmlFor="explore-verdict" className="sr-only">
-            Verdict
-          </label>
-          <select id="explore-verdict" value={verdict} onChange={(event) => setVerdict(event.target.value)} className="field cursor-pointer">
-            <option value="">Any verdict</option>
-            {Object.entries(VERDICTS).map(([id, { label }]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Select label="Verdict" hideLabel value={verdict} options={VERDICT_OPTIONS} onChange={setVerdict} />
       </div>
       <h2 className="sr-only">Results</h2>
       {reports.isPending && <PublicGridSkeleton />}

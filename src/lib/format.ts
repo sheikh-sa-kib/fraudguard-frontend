@@ -3,6 +3,14 @@ const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
 
 export const formatDate = (iso: string) => date.format(new Date(iso))
 
+const dayMonth = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
+
+/** "Dec 1 – 15", with the year only when it isn't this year. */
+export function formatRange(from: Date, to: Date): string {
+  const year = new Date().getFullYear()
+  return (from.getFullYear() === year && to.getFullYear() === year ? dayMonth : date).formatRange(from, to)
+}
+
 export function formatRelative(iso: string, now = Date.now()): string {
   const minutes = Math.round((new Date(iso).getTime() - now) / 60000)
   if (minutes > -1) return 'Just now'

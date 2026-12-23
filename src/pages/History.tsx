@@ -1,39 +1,38 @@
-import { History as HistoryIcon, Search, SlidersHorizontal } from 'lucide-react'
+import { Ban, CircleCheck, Clock, History as HistoryIcon, Layers, Search, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Button, ButtonLink } from '../components/Button'
 import { CheckList, CheckListSkeleton } from '../components/CheckList'
 import { INPUT_TYPES } from '../components/InputType'
+import { DateFilter } from '../components/DateFilter'
 import { PageHeader } from '../components/PageHeader'
+import { Select, type Option } from '../components/Select'
 import { Sheet } from '../components/Sheet'
 import { EmptyState, ErrorState } from '../components/States'
-import { VERDICTS } from '../components/Verdict'
+import { VERDICT_OPTIONS } from '../components/Verdict'
 import { NO_FILTERS, filterChecks, type Filters } from '../lib/filters'
 import { useChecks } from '../lib/queries'
 
 const PAGE_SIZE = 6
 
-const SELECTS: { key: Exclude<keyof Filters, 'query'>; label: string; any: string; options: [string, string][] }[] = [
-  { key: 'verdict', label: 'Verdict', any: 'Any verdict', options: Object.entries(VERDICTS).map(([id, { label }]) => [id, label]) },
-  { key: 'type', label: 'Type', any: 'Any type', options: Object.entries(INPUT_TYPES).map(([id, { label }]) => [id, label]) },
+const SELECTS: { key: 'verdict' | 'type' | 'status'; label: string; options: Option[] }[] = [
+  { key: 'verdict', label: 'Verdict', options: VERDICT_OPTIONS },
   {
-    key: 'status',
-    label: 'Status',
-    any: 'Any status',
+    key: 'type',
+    label: 'Type',
     options: [
-      ['running', 'Checking'],
-      ['completed', 'Finished'],
-      ['failed', 'Couldn’t finish'],
-      ['cancelled', 'Cancelled'],
+      { value: '', label: 'Any type', icon: Layers },
+      ...Object.entries(INPUT_TYPES).map(([value, { label, icon }]) => ({ value, label, icon })),
     ],
   },
   {
-    key: 'days',
-    label: 'Date',
-    any: 'Any date',
+    key: 'status',
+    label: 'Status',
     options: [
-      ['1', 'Last 24 hours'],
-      ['7', 'Last 7 days'],
-      ['30', 'Last 30 days'],
+      { value: '', label: 'Any status', icon: Layers },
+      { value: 'running', label: 'Checking', icon: Clock },
+      { value: 'completed', label: 'Finished', icon: CircleCheck },
+      { value: 'failed', label: 'Couldn’t finish', icon: TriangleAlert },
+      { value: 'cancelled', label: 'Cancelled', icon: Ban },
     ],
   },
 ]
@@ -53,50 +52,45 @@ export default function History() {
   const set = (patch: Partial<Filters>) => setAll({ filters: { ...filters, ...patch }, shown: PAGE_SIZE })
 
   const results = filterChecks(checks.data ?? [], filters)
-  const activeCount = SELECTS.filter(({ key }) => filters[key]).length
+  const activeCount = SELECTS.filter(({ key }) => filters[key]).length + (filters.days ? 1 : 0)
   const filtering = activeCount > 0 || !!filters.query
 
-  const selects = (prefix: string) =>
-    SELECTS.map(({ key, label, any, options }) => (
-      <div key={key}>
-        <label htmlFor={`${prefix}-${key}`} className="mb-1 block text-sm font-semibold text-ink">
-          {label}
-        </label>
-        <select id={`${prefix}-${key}`} value={filters[key]} onChange={(event) => set({ [key]: event.target.value })} className="field cursor-pointer">
-          <option value="">{any}</option>
-          {options.map(([value, text]) => (
-            <option key={value} value={value}>
-              {text}
-            </option>
-          ))}
-        </select>
-      </div>
-    ))
+  const selects = (
+    <>
+      {SELECTS.map(({ key, label, options }) => (
+        <Select key={key} label={label} value={filters[key]} options={options} onChange={(value) => set({ [key]: value })} />
+      ))}
+      <DateFilter value={filters} onChange={set} />
+    </>
+  )
 
   return (
     <>
       <PageHeader title="History" intro="Every check you’ve run, newest first." />
-      <div className="mb-6 grid grid-cols-[1fr_auto] items-end gap-3 md:grid-cols-4 lg:grid-cols-[1.6fr_repeat(4,1fr)]">
-        <div className="md:col-span-4 lg:col-span-1">
-          <label htmlFor="history-search" className="mb-1 block text-sm font-semibold text-ink">
-            Search
-          </label>
-          <div className="relative">
-            <Search size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" aria-hidden />
-            <input
-              id="history-search"
-              type="search"
-              value={filters.query}
-              onChange={(event) => set({ query: event.target.value })}
-              placeholder="Search claims"
-              className="field pl-10"
-            />
+      {/* Sized by the space beside the sidebar, which can be open or collapsed. */}
+      <div className="@container mb-6">
+        <div className="grid grid-cols-[1fr_auto] items-end gap-3 md:grid-cols-2 @[50rem]:grid-cols-4 @[62rem]:grid-cols-[1.1fr_repeat(4,1fr)]">
+          <div className="md:col-span-2 @[50rem]:col-span-4 @[62rem]:col-span-1">
+            <label htmlFor="history-search" className="mb-1 block text-sm font-semibold text-ink">
+              Search
+            </label>
+            <div className="relative">
+              <Search size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" aria-hidden />
+              <input
+                id="history-search"
+                type="search"
+                value={filters.query}
+                onChange={(event) => set({ query: event.target.value })}
+                placeholder="Search claims"
+                className="field pl-10"
+              />
+            </div>
           </div>
+          <Button variant="secondary" className="min-h-12 md:hidden" onClick={() => setSheet(true)}>
+            <SlidersHorizontal size={18} aria-hidden /> Filters{activeCount > 0 && ` (${activeCount})`}
+          </Button>
+          <div className="hidden md:contents">{selects}</div>
         </div>
-        <Button variant="secondary" className="min-h-12 md:hidden" onClick={() => setSheet(true)}>
-          <SlidersHorizontal size={18} aria-hidden /> Filters{activeCount > 0 && ` (${activeCount})`}
-        </Button>
-        <div className="hidden md:contents">{selects('bar')}</div>
       </div>
 
       {checks.isPending && <CheckListSkeleton rows={6} />}
@@ -133,7 +127,7 @@ export default function History() {
       )}
 
       <Sheet open={sheet} onClose={() => setSheet(false)} title="Filters" placement="bottom">
-        <div className="space-y-4">{selects('sheet')}</div>
+        <div className="space-y-4">{selects}</div>
         <Button className="mt-6 w-full" onClick={() => setSheet(false)}>
           Show {results.length} {results.length === 1 ? 'check' : 'checks'}
         </Button>

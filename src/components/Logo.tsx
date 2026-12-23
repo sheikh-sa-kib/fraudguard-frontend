@@ -14,7 +14,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-white">
       <LogoMark className="size-9 shrink-0" />
-      <span className={compact ? 'sr-only' : ''}>{BRAND.name}</span>
+      <span className={`transition-opacity duration-200 ${compact ? 'opacity-0' : ''}`}>{BRAND.name}</span>
     </span>
   )
 }

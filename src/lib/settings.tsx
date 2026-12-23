@@ -5,10 +5,11 @@ import type { CheckOption } from './types'
 interface Settings {
   reduceMotion: boolean
   defaultChecks: CheckOption[]
+  sidebarCollapsed: boolean
 }
 
 const KEY = 'settings'
-const DEFAULTS: Settings = { reduceMotion: false, defaultChecks: ['claim', 'media'] }
+const DEFAULTS: Settings = { reduceMotion: false, defaultChecks: ['claim', 'media'], sidebarCollapsed: false }
 
 function load(): Settings {
   try {

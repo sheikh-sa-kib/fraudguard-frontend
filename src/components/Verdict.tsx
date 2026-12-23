@@ -1,4 +1,4 @@
-import { CircleCheck, CircleHelp, CircleX, LoaderCircle, Ban, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { CircleCheck, CircleHelp, CircleX, Layers, LoaderCircle, Ban, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { CheckSummary, KnownVerdict, MediaResult, Verdict } from '../lib/types'
 
 interface Style {
@@ -27,6 +27,12 @@ export const VERDICTS: Record<KnownVerdict, Style> = {
     meaning: 'There isn’t enough evidence to say either way.',
   },
 }
+
+/** Filter choices, starting with "no filter". */
+export const VERDICT_OPTIONS = [
+  { value: '', label: 'Any verdict', icon: Layers },
+  ...Object.entries(VERDICTS).map(([value, { label, icon, text }]) => ({ value, label, icon, tone: text })),
+]
 
 export const verdictStyle = (verdict: Verdict): Style =>
   Object.hasOwn(VERDICTS, verdict)

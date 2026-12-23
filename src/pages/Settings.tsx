@@ -42,7 +42,7 @@ export default function Settings() {
   const toast = useToast()
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <PageHeader title="Settings" />
       <Row title="Default checks" detail="What we look at when you upload a file. You can change it for each check.">
         {CHECKS.map(([id, label]) => (

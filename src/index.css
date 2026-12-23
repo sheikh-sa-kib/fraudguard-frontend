@@ -12,6 +12,7 @@
   --color-lavender: #f3eaff;
   --color-lavender-2: #e6d6fb;
   --color-surface: #faf9fc;
+  --color-canvas: #ece4f6;
   --color-ink: #1b1028;
   --color-body: #40364c;
   --color-muted: #685f73;
@@ -31,6 +32,7 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --radius-control: 0.75rem;
   --radius-panel: 1.25rem;
+  --radius-capsule: 1.125rem;
 }
 
 @layer base {
@@ -122,6 +124,22 @@
 
 textarea.field {
   height: auto;
+}
+
+@utility thin-scroll {
+  scrollbar-width: thin;
+  @supports selector(::-webkit-scrollbar) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+    &::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: #c9bdd6;
+      border-radius: 3px;
+    }
+  }
 }
 
 @utility skeleton {
