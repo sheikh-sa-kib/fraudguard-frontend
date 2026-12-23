@@ -5,7 +5,8 @@ import { Link } from 'react-router'
 import { formatNumber } from '../lib/format'
 import { t, written } from '../lib/i18n'
 import type { Source, Verdict } from '../lib/types'
-import { useStill } from '../lib/useMedia'
+import { useMedia, useStill } from '../lib/useMedia'
+import { Claim } from './Claim'
 import { SourcePins } from './SourcePins'
 import { VerdictBadge } from './Verdict'
 
@@ -25,7 +26,7 @@ interface Props {
 }
 
 const SIDE = 'absolute top-(--top) text-white [text-shadow:0_1px_16px_rgb(0_0_0/0.45)]'
-const QUOTE = 'mt-1.5 max-[100rem]:min-h-[2lh] text-2xl leading-[1.15] font-extrabold tracking-[-0.03em] text-balance sm:text-4xl xl:text-5xl'
+const QUOTE = 'mt-1.5 max-[100rem]:min-h-[2lh] text-4xl leading-[1.15] font-extrabold tracking-[-0.03em] text-balance xl:text-5xl'
 
 /**
  * Shows its content only right of the divider. The window slides one way and its content the other, so the browser
@@ -41,8 +42,79 @@ function FoundSide({ children, className = '' }: { children: ReactNode; classNam
   )
 }
 
-/** What people shared against what the evidence shows, on one photo with a divider to drag. */
-export function Compare({ image, alt = '', shared, found, verdict, sources = [], href, stage, className = '' }: Props) {
+/** What people shared against what the evidence shows, on one photo. */
+export function Compare(props: Props) {
+  const wide = useMedia('(min-width: 48rem)')
+  return wide ? <Split {...props} /> : <Stacked {...props} />
+}
+
+/** For phones, where half a screen is too narrow for either side: the photo loses its colour on the way down to the findings. */
+function Stacked({ image, alt = '', shared, found, verdict, href, stage, className = '' }: Props) {
+  const still = useStill()
+  const [failed, setFailed] = useState(false)
+  const [revealed, setRevealed] = useState(false)
+  const shown = still || revealed
+
+  // The photo starts as it was shared, then the findings come up.
+  useEffect(() => {
+    const timer = setTimeout(() => setRevealed(true), 900)
+    return () => clearTimeout(timer)
+  }, [])
+
+  const photo = 'absolute inset-0 size-full object-cover object-[50%_45%]'
+  const fade = `transition-opacity duration-1200 ease-out ${shown ? '' : 'opacity-0'}`
+  const rise = `transition-[opacity,translate] duration-700 ease-out ${shown ? '' : 'translate-y-6 opacity-0'}`
+  return (
+    <div
+      className={`on-dark relative isolate flex flex-col justify-between gap-[clamp(2rem,16svh,8rem)] overflow-hidden bg-night px-(--edge) pt-(--top) pb-(--bottom) text-white ${stage} ${className}`}
+    >
+      <div className="absolute inset-0 -z-10">
+        {!failed && (
+          <div className="absolute inset-x-0 top-0 h-[82%]">
+            <img src={image} alt={alt} onError={() => setFailed(true)} className={photo} />
+            <div className={`absolute inset-0 [mask-image:linear-gradient(to_bottom,transparent_58%,black_84%)] ${fade}`}>
+              <img src={image} alt="" className={`${photo} brightness-50 grayscale`} />
+            </div>
+          </div>
+        )}
+        <div className="absolute inset-0 bg-linear-to-b from-black/80 via-black/40 via-28% to-transparent to-46%" />
+        <div className={`absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-night from-30% via-night/75 via-60% to-transparent ${fade}`} />
+      </div>
+      <div className="[text-shadow:0_1px_16px_rgb(0_0_0/0.45)]">
+        <p className="font-medium text-white/90">{t('What people shared')}</p>
+        <p className="mt-1.5 text-4xl leading-[1.15] font-extrabold tracking-[-0.03em] text-balance wrap-anywhere">
+          <Claim verdict={verdict} drawn={shown} light>
+            {shared}
+          </Claim>
+        </p>
+      </div>
+      <div>
+        <div className={rise} style={{ transitionDelay: '300ms' }}>
+          <p className="flex flex-wrap items-center gap-x-4">
+            <span className="font-medium text-white/90">{t('What we found')}</span>
+            {verdict && <VerdictBadge verdict={verdict} onPhoto />}
+          </p>
+          <p className="mt-1.5 text-3xl leading-[1.15] font-extrabold tracking-[-0.03em] text-balance wrap-anywhere" {...written(found)}>
+            {found}
+          </p>
+        </div>
+        {href && (
+          <div className={rise} style={{ transitionDelay: '550ms' }}>
+            <Link
+              to={href}
+              className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold underline decoration-white/50 decoration-[1.5px] underline-offset-6"
+            >
+              {t('See the evidence')} <ArrowRight size={18} aria-hidden />
+            </Link>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Both sides next to each other, with a divider to drag. */
+function Split({ image, alt = '', shared, found, verdict, sources = [], href, stage, className = '' }: Props) {
   const still = useStill()
   const [failed, setFailed] = useState(false)
   const frame = useRef<HTMLDivElement>(null)
@@ -64,7 +136,7 @@ export function Compare({ image, alt = '', shared, found, verdict, sources = [],
   return (
     <div
       ref={frame}
-      className={`on-dark relative isolate overflow-hidden bg-night [--gap:1rem] sm:[--gap:3rem] ${stage} ${className}`}
+      className={`on-dark relative isolate overflow-hidden bg-night [--gap:3rem] ${stage} ${className}`}
       style={{ '--thumb': '3.5rem', '--x': `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${split / 100})` } as CSSProperties}
     >
       {!failed && <motion.img style={drift} src={image} alt={alt} onError={() => setFailed(true)} className={photo} />}
@@ -84,7 +156,7 @@ export function Compare({ image, alt = '', shared, found, verdict, sources = [],
             <img src={image} alt="" className="size-full object-cover object-[50%_45%] brightness-[.36] grayscale" />
           </motion.div>
         )}
-        <SourcePins sources={sources.slice(0, 3)} className="absolute right-(--edge) bottom-9 left-[calc(50%+var(--gap))] max-md:hidden [@media(max-height:33rem)]:hidden [&>li:nth-child(3)]:[@media(max-height:46rem)]:hidden" />
+        <SourcePins sources={sources.slice(0, 3)} className="absolute right-(--edge) bottom-9 left-[calc(50%+var(--gap))] [@media(max-height:33rem)]:hidden [&>li:nth-child(3)]:[@media(max-height:46rem)]:hidden" />
       </FoundSide>
 
       <input
@@ -108,7 +180,7 @@ export function Compare({ image, alt = '', shared, found, verdict, sources = [],
       />
       {/* Above the slider so its link can be clicked, and clipped by the same divider. */}
       <FoundSide className="pointer-events-none">
-        <div className={`${SIDE} right-3 left-[calc(50%+var(--gap))] sm:right-(--edge)`}>
+        <div className={`${SIDE} right-(--edge) left-[calc(50%+var(--gap))]`}>
           <p className="flex flex-wrap items-center gap-x-4">
             <span className="font-medium text-white/90">{t('What we found')}</span>
             {verdict && <VerdictBadge verdict={verdict} onPhoto />}
@@ -119,9 +191,9 @@ export function Compare({ image, alt = '', shared, found, verdict, sources = [],
           {href && (
             <Link
               to={href}
-              className="pointer-events-auto mt-2 inline-flex min-h-11 items-center gap-2 max-sm:gap-1.5 font-semibold whitespace-nowrap underline decoration-white/50 decoration-[1.5px] underline-offset-6 transition-colors hover:decoration-white"
+              className="pointer-events-auto mt-2 inline-flex min-h-11 items-center gap-2 font-semibold whitespace-nowrap underline decoration-white/50 decoration-[1.5px] underline-offset-6 transition-colors hover:decoration-white"
             >
-              {t('See the evidence')} <ArrowRight size={18} className="max-[22rem]:hidden" aria-hidden />
+              {t('See the evidence')} <ArrowRight size={18} aria-hidden />
             </Link>
           )}
         </div>

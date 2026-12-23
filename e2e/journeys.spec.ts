@@ -348,7 +348,7 @@ for (const [width, height] of [[390, 844], [1366, 600], [1920, 1080]]) {
   test(`the photo fills the first screen, then the check screen does, at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/')
-    const photo = page.getByRole('slider').locator('xpath=ancestor::*[contains(@class,"bg-night")][1]')
+    const photo = page.getByText('What people shared').first().locator('xpath=ancestor::*[contains(@class,"bg-night")][1]')
     await expect(photo).toBeVisible()
     expect((await photo.boundingBox())!.height).toBeGreaterThanOrEqual(height)
     await expect(page.getByRole('banner').getByRole('link', { name: 'FraudGuard' })).toBeVisible()
@@ -429,6 +429,37 @@ test('Bangla: a sample runs from start to report', async ({ page }) => {
   await expect(heading(page, 'যাচাই চলছে')).toBeVisible()
   await expect(page).toHaveURL(/\/reports\/tram$/, { timeout: 25_000 })
   await expect(heading(page, 'এই শুক্রবার থেকে ট্রামে চড়া ফ্রি')).toBeVisible({ timeout: 25_000 })
+})
+
+for (const path of ['/', '/explore/tram']) {
+  test(`on phones both sides of the photo use the full width, one above the other: ${path}`, async ({ page }) => {
+    for (const [width, height] of [[320, 568], [390, 844], [740, 360]]) {
+      await page.setViewportSize({ width, height })
+      await page.goto(path)
+      const shared = page.getByText('What people shared').first()
+      const found = page.getByText('What we found').first()
+      await expect(found).toBeVisible()
+      await expect(page.getByRole('slider')).toHaveCount(0)
+      const [above, below] = [(await shared.boundingBox())!, (await found.boundingBox())!]
+      expect(Math.abs(above.x - below.x)).toBeLessThan(2)
+      expect(below.y).toBeGreaterThan(above.y + 60)
+      if (path === '/') await expect(page.getByRole('link', { name: 'See the evidence' })).toBeInViewport({ ratio: 1 })
+    }
+  })
+}
+
+test('the browser tab shows the logo', async ({ page }) => {
+  await page.goto('/')
+  for (const rel of ['icon', 'apple-touch-icon']) {
+    const href = await page.locator(`link[rel="${rel}"]`).getAttribute('href')
+    const size = await page.evaluate(async (src) => {
+      const image = new Image()
+      image.src = src!
+      await image.decode()
+      return image.naturalWidth
+    }, href)
+    expect(size, rel).toBeGreaterThan(0)
+  }
 })
 
 test('switching language never blanks the page or moves it', async ({ page }) => {

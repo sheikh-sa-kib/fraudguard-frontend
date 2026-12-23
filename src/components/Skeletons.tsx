@@ -86,13 +86,13 @@ export function CheckListSkeleton({ rows = 5 }: { rows?: number }) {
 export function HeroSkeleton({ stage }: { stage: string }) {
   return (
     <div className={`on-photo relative bg-night-2 ${stage}`}>
-      <div className="absolute top-(--top) left-(--edge) w-[38%]">
+      <div className="absolute top-(--top) left-(--edge) max-md:right-(--edge) md:w-[38%]">
         <Line w="9rem" />
-        <Lines widths={['95%', '70%']} className="mt-1.5 text-2xl leading-[1.15] sm:text-4xl xl:text-5xl" />
+        <Lines widths={['95%', '70%']} className="mt-1.5 text-4xl leading-[1.15] xl:text-5xl" />
       </div>
-      <div className="absolute top-(--top) left-[calc(50%+1rem)] w-[36%] sm:left-[calc(50%+3rem)]">
+      <div className="absolute max-md:inset-x-(--edge) max-md:bottom-[calc(var(--bottom)+3rem)] md:top-(--top) md:left-[calc(50%+3rem)] md:w-[36%]">
         <Line w="8rem" />
-        <Lines widths={['90%', '75%']} className="mt-1.5 text-2xl leading-[1.15] sm:text-4xl xl:text-5xl" />
+        <Lines widths={['90%', '75%']} className="mt-1.5 text-3xl leading-[1.15] md:text-4xl xl:text-5xl" />
       </div>
     </div>
   )

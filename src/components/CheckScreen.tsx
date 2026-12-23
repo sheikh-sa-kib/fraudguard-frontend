@@ -60,8 +60,8 @@ export function CheckScreen({ hero, children }: { hero: ReactNode; children: Rea
     <section className="relative">
       <div className="relative z-10">
         {hero}
-        {/* Darkens the corner behind the arrow. */}
-        <div aria-hidden className="pointer-events-none absolute bottom-0 left-0 h-56 w-96 max-w-full bg-[radial-gradient(ellipse_at_bottom_left,rgb(0_0_0/0.85),rgb(0_0_0/0.55)_40%,transparent_72%)]" />
+        {/* Darkens the corner behind the arrow. On phones the photo is already dark there. */}
+        <div aria-hidden className="pointer-events-none absolute bottom-0 left-0 h-56 w-96 max-w-full max-md:hidden bg-[radial-gradient(ellipse_at_bottom_left,rgb(0_0_0/0.85),rgb(0_0_0/0.55)_40%,transparent_72%)]" />
         <motion.button
           type="button"
           aria-label={t('Scroll down')}
