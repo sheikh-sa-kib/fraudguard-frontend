@@ -2,24 +2,31 @@ import { ArrowRight, Link2, Paperclip, MessageSquareText } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '../components/Button'
-import { ContourLines } from '../components/ContourLines'
+import { CheckScreen } from '../components/CheckScreen'
+import { Compare } from '../components/Compare'
+import { HowSteps } from '../components/HowSteps'
 import { DemoTag } from '../components/PageHeader'
-import { PublicCard, PublicGridSkeleton } from '../components/PublicCard'
+import { PhotoStrip } from '../components/PublicChecks'
 import { ErrorState } from '../components/States'
+import { HeroSkeleton, Loading, StripSkeleton } from '../components/Skeletons'
+import { HERO_STAGE } from '../components/stages'
 import { SubmitFeedback } from '../components/SubmitFeedback'
-import { VerdictBadge } from '../components/Verdict'
+import { TwoAnswers } from '../components/TwoAnswers'
 import { BRAND } from '../config'
 import { useDraft } from '../lib/draft'
 import { ACCEPT, detectType, fileError, linkError, parseLink, textError } from '../lib/input'
-import { usePublicReports } from '../lib/queries'
+import { usePublicReports, useReport } from '../lib/queries'
+import type { CheckSummary } from '../lib/types'
 import { useSubmit } from '../lib/useSubmit'
+import { t } from '../lib/i18n'
+import { useMessage } from '../lib/useLanguage'
 
 function HeroInput() {
   const { draft, update } = useDraft()
   const navigate = useNavigate()
   const state = useSubmit()
   const picker = useRef<HTMLInputElement>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useMessage()
   const [value, setValue] = useState(draft.mode === 'text' ? draft.text : draft.link)
   const [override, setOverride] = useState<'link' | 'text' | null>(null)
 
@@ -35,7 +42,7 @@ function HeroInput() {
   }
 
   return (
-    <div className="mx-auto mt-8 max-w-[50rem]">
+    <div className="min-w-0">
       <form
         noValidate
         onSubmit={(event) => {
@@ -44,11 +51,11 @@ function HeroInput() {
           setError(problem)
           if (!problem) state.submit({ type, value: type === 'link' ? parseLink(value)! : value.trim(), options: ['claim'] })
         }}
-        className="flex items-center gap-2 rounded-2xl bg-white p-2 pl-4 max-sm:gap-1 focus-within:ring-4 focus-within:ring-[#A974F5]"
+        className="input-line relative flex items-center gap-2 max-sm:flex-wrap max-sm:pb-4 max-sm:after:hidden"
       >
-        <TypeIcon size={22} className="shrink-0 text-muted max-sm:hidden" aria-hidden />
+        <TypeIcon size={26} className="shrink-0 text-navy max-sm:hidden" aria-hidden />
         <label htmlFor="hero-input" className="sr-only">
-          Link or claim to check
+          {t('Link or claim to check')}
         </label>
         <input
           id="hero-input"
@@ -56,22 +63,22 @@ function HeroInput() {
           dir="auto"
           autoComplete="off"
           onChange={(event) => change(event.target.value)}
-          placeholder="Paste a link or type a claim"
+          placeholder={t('Paste a link or type a claim')}
           aria-invalid={!!error}
           aria-describedby={error ? 'hero-error' : undefined}
-          className="min-h-12 min-w-0 flex-1 bg-transparent text-base text-ink sm:text-lg outline-none placeholder:text-muted sm:px-2"
+          className="min-h-18 min-w-0 flex-1 bg-transparent text-xl max-sm:mb-2 max-sm:basis-full max-sm:border-b-3 max-sm:border-navy font-medium text-ink outline-none placeholder:text-ink/75 sm:px-2 sm:text-2xl xl:text-3xl"
         />
         <button
           type="button"
           onClick={() => picker.current?.click()}
-          aria-label="Upload an image, video, audio file or PDF"
-          title="Upload an image, video, audio file or PDF"
-          className="grid size-12 shrink-0 place-items-center rounded-control text-violet transition duration-150 ease-out hover:bg-lavender active:scale-95"
+          aria-label={t('Upload an image, video, audio file or PDF')}
+          title={t('Upload an image, video, audio file or PDF')}
+          className="grid size-12 shrink-0 place-items-center rounded-control text-ink max-sm:size-14 max-sm:border-2 max-sm:border-navy max-sm:text-navy transition duration-150 ease-out hover:bg-ink/10 active:scale-95"
         >
           <Paperclip size={22} aria-hidden />
         </button>
-        <Button type="submit" busy={state.busy} className="min-h-12 sm:px-7">
-          Verify {!state.busy && <ArrowRight size={18} className="max-sm:hidden" aria-hidden />}
+        <Button type="submit" variant="sweep" busy={state.busy} className="min-h-14 text-lg max-sm:flex-1 sm:min-h-12 sm:min-w-44">
+          {t('Verify')} {!state.busy && <ArrowRight size={18} aria-hidden />}
         </Button>
         <input
           ref={picker}
@@ -79,7 +86,7 @@ function HeroInput() {
           accept={ACCEPT}
           className="sr-only"
           tabIndex={-1}
-          aria-label="Choose a file to check"
+          aria-label={t('Choose a file to check')}
           onChange={(event) => {
             const file = event.target.files?.[0]
             event.target.value = ''
@@ -93,136 +100,98 @@ function HeroInput() {
         />
       </form>
       {error && (
-        <p id="hero-error" role="alert" className="mt-3 rounded-control bg-white px-4 py-2.5 text-left text-sm font-medium text-bad">
+        <p id="hero-error" role="alert" className="mt-3 font-semibold text-bad">
           {error}
         </p>
       )}
       <SubmitFeedback state={state} />
-      <div className="mt-3 flex min-h-11 flex-wrap items-center justify-center gap-x-6 text-[#e6dbf6]">
         {value.trim() && (
-          <p className="text-sm">
-            Checking this as {type === 'link' ? 'a link' : 'text'}.{' '}
+          <p className="mt-1 text-sm font-medium text-ink">
+            {type === 'link' ? t('Checking this as a link.') : t('Checking this as text.')}{' '}
             {(type === 'link' || parseLink(value)) && (
               <button
                 type="button"
                 onClick={() => setOverride(type === 'link' ? 'text' : 'link')}
-                className="min-h-11 font-semibold text-white underline underline-offset-4"
+                className="min-h-11 font-semibold underline underline-offset-4"
               >
-                Use {type === 'link' ? 'text' : 'link'} instead
+                {type === 'link' ? t('Use text instead') : t('Use link instead')}
               </button>
             )}
           </p>
         )}
-      </div>
     </div>
   )
 }
 
-const STEPS = [
-  { title: 'Add what you saw', text: 'Paste a link, type the claim, or upload the photo, clip or PDF.' },
-  { title: 'We look for evidence', text: 'We pull out the claim and compare it with official pages and dated news coverage.' },
-  { title: 'Read the sources yourself', text: 'You get a verdict, what actually happened, and a link to every source we used.' },
-]
+/** A checked photo or clip whose story didn't hold up shows the idea best. */
+const pickFeatured = (checks: CheckSummary[] = []) => checks.find((check) => check.thumbnail && check.found && check.verdict !== 'verified')
+
+function Featured({ check }: { check: CheckSummary }) {
+  const report = useReport(check.reportId!, 'public')
+  const media = report.data?.media
+  return (
+    <Compare
+      // The thumbnail shows until the full-size file is known.
+      image={(media?.kind === 'image' ? media.src : media?.poster) ?? check.thumbnail!}
+      alt={check.thumbnailAlt}
+      shared={check.title}
+      found={check.found!}
+      verdict={check.verdict}
+      sources={report.data?.sources}
+      href={`/explore/${check.reportId}`}
+      stage={HERO_STAGE}
+    />
+  )
+}
 
 export default function Home() {
   const reports = usePublicReports()
+  const featured = pickFeatured(reports.data)
   return (
     <>
-      <title>{`${BRAND.name} | Check before you share`}</title>
-      <section className="on-dark relative overflow-hidden bg-aubergine text-center text-white">
-        <ContourLines side="left" />
-        <ContourLines side="right" />
-        <div className="page relative pt-12 pb-9 md:pt-16 md:pb-12">
-          <h1 className="font-serif text-[2.6rem] leading-[1.05] font-semibold tracking-[-0.03em] text-white sm:text-6xl lg:text-[4.75rem]">
-            Check before you share.
-          </h1>
-          <HeroInput />
-        </div>
-      </section>
+      <title>{`${BRAND.name} | ${t('Check before you share')}`}</title>
+      <CheckScreen
+        hero={
+          featured ? (
+            <Featured check={featured} />
+          ) : (
+            <div className={`bg-night ${HERO_STAGE}`}>
+              {reports.isPending && (
+                <Loading label={t('Loading fact-checks')}>
+                  <HeroSkeleton stage={HERO_STAGE} />
+                </Loading>
+              )}
+            </div>
+          )
+        }
+      >
+        <HeroInput />
+      </CheckScreen>
 
-      <section className="page py-12 md:py-14" aria-labelledby="latest">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h2 id="latest" className="text-3xl">
-              Latest fact-checks
+      <section aria-labelledby="latest">
+        <div className="page flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-16 pb-8 md:pt-24">
+          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+            <h2 id="latest" className="text-4xl md:text-5xl">
+              {t('Latest fact-checks')}
             </h2>
             <DemoTag />
           </div>
           <Link to="/explore" className="link flex min-h-11 items-center gap-2">
-            Explore all <ArrowRight size={18} aria-hidden />
+            {t('Explore all')} <ArrowRight size={18} aria-hidden />
           </Link>
         </div>
-        {reports.isPending && <PublicGridSkeleton />}
-        {reports.isError && <ErrorState error={reports.error} onRetry={() => void reports.refetch()} />}
-        {reports.data && (
-          <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {reports.data.slice(0, 4).map((check, index) => (
-              // The fourth card fills the two-column layout only.
-              <div key={check.id} className={index === 3 ? 'max-sm:hidden lg:hidden' : ''}>
-                <PublicCard check={check} />
-              </div>
-            ))}
-          </div>
+        {reports.isPending && (
+          <Loading label={t('Loading fact-checks')}>
+            <StripSkeleton />
+          </Loading>
         )}
+        {reports.isError && <ErrorState error={reports.error} onRetry={() => void reports.refetch()} />}
+        {reports.data && <PhotoStrip checks={reports.data.filter((check) => check !== featured && check.thumbnail).slice(0, 3)} />}
       </section>
 
-      <section className="bg-lavender" aria-labelledby="two-answers">
-        <div className="page grid items-center gap-10 py-14 md:py-20 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <h2 id="two-answers" className="text-3xl md:text-4xl">
-              A real video can still tell a false story
-            </h2>
-            <p className="mt-4 max-w-prose text-lg">
-              So we answer two questions separately: is the claim true, and has the media been faked? Mixing them into one score hides the part that
-              matters.
-            </p>
-            <Link to="/explore/tram" className="link mt-4 inline-flex min-h-11 items-center gap-2">
-              See the full sample report <ArrowRight size={18} aria-hidden />
-            </Link>
-          </div>
-          <figure className="overflow-hidden rounded-panel bg-white">
-            <img src="/demo/tram.webp" alt="Green and white tram on a cobbled street" loading="lazy" className="aspect-[2/1] w-full object-cover" />
-            <figcaption className="divide-y divide-line px-5 sm:px-6">
-              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
-                <p>
-                  <strong className="block text-ink">Is the claim true?</strong> The free rides were for one day in 2024.
-                </p>
-                <VerdictBadge verdict="misleading" />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
-                <p>
-                  <strong className="block text-ink">Is the video faked?</strong> Too compressed to say.
-                </p>
-                <VerdictBadge verdict="inconclusive" />
-              </div>
-            </figcaption>
-          </figure>
-        </div>
-      </section>
+      <TwoAnswers />
 
-      <section className="page grid gap-8 py-14 md:py-20 lg:grid-cols-[1fr_2fr]" aria-labelledby="how">
-        <div>
-          <h2 id="how" className="text-3xl">
-            How it works
-          </h2>
-          <Link to="/how-it-works" className="link mt-3 inline-flex min-h-11 items-center gap-2">
-            Read the method and its limits <ArrowRight size={18} aria-hidden />
-          </Link>
-        </div>
-        <ol className="divide-y divide-line border-y border-line">
-          {STEPS.map((step, index) => (
-            <li key={step.title} className="flex gap-5 py-6">
-              <span className="font-serif text-4xl leading-none font-semibold text-violet tabular-nums" aria-hidden>
-                {index + 1}
-              </span>
-              <div>
-                <h3 className="text-xl">{step.title}</h3>
-                <p className="mt-1 max-w-prose">{step.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <HowSteps check={pickFeatured(reports.data?.filter((check) => check !== featured))} />
     </>
   )
 }

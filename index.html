@@ -4,12 +4,39 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#23083F" />
+    <meta name="theme-color" content="#f3f5f6" />
     <meta name="description" content="Paste a link, type a claim or upload media. See what the evidence shows and read the sources yourself." />
     <title>FraudGuard</title>
   </head>
   <body>
     <div id="root"></div>
+    <!--skeletons-->
+    <script>
+      // Shows the skeleton of the page being opened. React replaces it when it starts.
+      ;(function () {
+        var root = document.documentElement
+        var settings = {}
+        var language
+        try {
+          language = localStorage.getItem('language')
+          settings = JSON.parse(localStorage.getItem('settings')) || {}
+        } catch (error) {}
+        if (!language && /^bn/.test(navigator.language)) language = 'bn'
+        root.lang = language === 'bn' ? 'bn' : 'en'
+        if (settings.reduceMotion) root.dataset.motion = 'reduced'
+        if (settings.sidebarCollapsed) root.dataset.rail = ''
+        var templates = [].slice.call(document.querySelectorAll('template[data-path]'))
+        var page = templates.filter(function (template) {
+          return new RegExp(template.dataset.path).test(location.pathname)
+        })[0]
+        if (page) document.getElementById('root').appendChild(page.content.cloneNode(true))
+        var label = document.querySelector('#root [role=status] .sr-only')
+        if (label) label.textContent = language === 'bn' ? 'লোড হচ্ছে' : 'Loading'
+        templates.concat(document.currentScript).forEach(function (used) {
+          used.remove()
+        })
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

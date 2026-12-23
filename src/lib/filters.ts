@@ -32,12 +32,19 @@ function inDates(check: CheckSummary, { days, from, to }: Filters, now: number) 
   return day >= from && day <= to
 }
 
+/** Bangla letters like য় can be typed as one character or two, with invisible joiners between them. */
+const searchable = (text: string) =>
+  text
+    .normalize('NFC')
+    .replace(/[\u200b-\u200d]/g, '')
+    .toLocaleLowerCase()
+
 export function filterChecks(checks: CheckSummary[], filters: Filters, now = Date.now()): CheckSummary[] {
-  const query = filters.query.trim().toLocaleLowerCase()
+  const query = searchable(filters.query.trim())
   return checks
     .filter(
       (check) =>
-        (!query || check.title.toLocaleLowerCase().includes(query)) &&
+        (!query || searchable(check.title).includes(query)) &&
         (!filters.verdict || check.verdict === filters.verdict) &&
         (!filters.type || check.inputType === filters.type) &&
         (!filters.status || statusGroup(check) === filters.status) &&

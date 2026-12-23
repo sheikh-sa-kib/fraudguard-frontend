@@ -1,7 +1,15 @@
-import { Link, NavLink } from 'react-router'
+import { ArrowRight, Menu } from 'lucide-react'
+import { useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router'
+import { Closing } from '../components/Closing'
+import { LanguageSwitch } from '../components/LanguageSwitch'
 import { Logo } from '../components/Logo'
-import { BRAND, IS_DEMO } from '../config'
+import { Sheet } from '../components/Sheet'
 import { PageTransition, SkipLink } from './PageTransition'
+import { t } from '../lib/i18n'
+import { useMedia } from '../lib/useMedia'
+import { useSmoothWheel } from '../lib/useSmoothWheel'
+import { usePending } from '../lib/usePending'
 
 const LINKS = [
   { to: '/explore', label: 'Fact-checks' },
@@ -9,54 +17,73 @@ const LINKS = [
 ]
 
 export default function PublicLayout() {
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  const roomy = useMedia('(min-width: 64rem)')
+  // The home page opens with a photo that runs under the header.
+  const { pathname } = useLocation()
+  useSmoothWheel(pathname)
+  const over = (usePending() ?? pathname) === '/'
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="relative flex min-h-dvh flex-col bg-ground">
       <SkipLink />
-      <header className="no-print on-dark bg-aubergine text-white">
-        <div className="page flex flex-wrap items-center justify-between gap-x-4 border-b border-white/15 py-3 md:grid md:grid-cols-[1fr_auto_1fr]">
-          <Link to="/" className="justify-self-start rounded-control">
+      <header className={`no-print ${over ? 'on-dark absolute inset-x-0 top-0 z-20 text-white' : 'text-ink'}`}>
+        <div className="page flex items-center py-3 md:gap-x-10">
+          <Link to="/" className="mr-auto flex min-h-11 items-center rounded-control md:mr-0">
             <Logo />
           </Link>
-          <nav aria-label="Main" className="max-md:order-3 max-md:-mx-3 max-md:w-full">
-            <ul className="flex md:gap-3">
+          <nav aria-label={t('Main')} className="max-md:hidden">
+            <ul className="flex items-center">
               {LINKS.map((link) => (
                 <li key={link.to}>
                   <NavLink
                     to={link.to}
                     className={({ isActive }) =>
-                      `flex min-h-11 items-center rounded-control px-3 font-medium underline-offset-8 transition-colors hover:text-white ${isActive ? 'text-white underline decoration-2' : 'text-[#dccff0]'}`
+                      `flex min-h-11 items-center rounded-control px-3 font-medium md:min-w-31 underline-offset-8 transition-colors ${over ? 'hover:underline' : isActive ? 'text-ink underline decoration-2' : 'text-body hover:text-ink'}`
                     }
                   >
-                    {link.label}
+                    {t(link.label)}
                   </NavLink>
                 </li>
               ))}
             </ul>
           </nav>
-          <Link
-            to="/dashboard"
-            className="flex min-h-11 items-center justify-self-end rounded-control border border-white/40 px-4 font-semibold transition-colors duration-150 hover:bg-white hover:text-aubergine"
-          >
-            Dashboard
-          </Link>
+          <div className="flex items-center md:ml-auto">
+            <Link
+              to="/dashboard"
+              className="flex min-h-11 items-center rounded-control px-3 font-semibold underline-offset-8 hover:underline hover:decoration-2 max-md:hidden"
+            >
+              {t('Dashboard')}
+            </Link>
+            <LanguageSwitch place="header" short={!roomy} dark={over} className="ml-3 max-[22.5rem]:hidden" />
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              aria-haspopup="dialog"
+              aria-label={t('Menu')}
+              className="-mr-2.5 ml-2 grid size-11 place-items-center rounded-control md:hidden"
+            >
+              <Menu size={26} aria-hidden />
+            </button>
+          </div>
         </div>
       </header>
-      <PageTransition className="flex-1" />
-      <footer className="no-print border-t border-line bg-surface">
-        <div className="page flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-8 text-sm">
-          <p className="max-w-prose">
-            {BRAND.name} shows its evidence so you can judge for yourself. No automated check is always right.
-            {IS_DEMO && ' All fact-checks shown here are fictional samples.'}
-          </p>
-          <nav aria-label="Footer" className="flex gap-6">
-            {LINKS.map((link) => (
-              <Link key={link.to} to={link.to} className="link py-2">
-                {link.label}
-              </Link>
+      <Sheet open={open} onClose={close} title={t('Menu')} placement="right" dark>
+        <nav aria-label={t('Main')} className="flex flex-1 flex-col justify-between gap-8">
+          <ul className="mt-2">
+            {[...LINKS, { to: '/dashboard', label: 'Dashboard' }].map((link) => (
+              <li key={link.to} className="border-b border-white/15">
+                <NavLink to={link.to} onClick={close} className="flex min-h-16 items-center justify-between gap-4 text-2xl font-bold tracking-[-0.02em] text-white aria-[current=page]:text-leaf">
+                  {t(link.label)} <ArrowRight size={24} className="shrink-0" aria-hidden />
+                </NavLink>
+              </li>
             ))}
-          </nav>
-        </div>
-      </footer>
+          </ul>
+          <LanguageSwitch place="menu" dark />
+        </nav>
+      </Sheet>
+      <PageTransition className="flex-1" />
+      <Closing full={over} />
     </div>
   )
 }

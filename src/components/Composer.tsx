@@ -1,7 +1,8 @@
 import { ArrowRight, Link2 } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { useNavigate } from 'react-router'
 import { MAX_CLAIM_LENGTH } from '../config'
+import { formatNumber } from '../lib/format'
 import { useDraft } from '../lib/draft'
 import { linkError, parseLink, textError } from '../lib/input'
 import { useSubmit } from '../lib/useSubmit'
@@ -10,6 +11,8 @@ import { Dropzone } from './Dropzone'
 import { FileReview } from './FileReview'
 import { ModeTabs } from './ModeTabs'
 import { SubmitFeedback } from './SubmitFeedback'
+import { t } from '../lib/i18n'
+import { useMessage } from '../lib/useLanguage'
 
 /** Link, text and upload input. `compact` sends files to the full review page. */
 export function Composer({ compact = false }: { compact?: boolean }) {
@@ -17,7 +20,7 @@ export function Composer({ compact = false }: { compact?: boolean }) {
   const navigate = useNavigate()
   const state = useSubmit()
   const id = useId()
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useMessage()
   const { mode } = draft
 
   const edit = (patch: Parameters<typeof update>[0]) => {
@@ -36,7 +39,7 @@ export function Composer({ compact = false }: { compact?: boolean }) {
 
   const button = (
     <Button type="submit" busy={state.busy} className="min-h-12">
-      Check now {!state.busy && <ArrowRight size={18} aria-hidden />}
+      {t('Check now')} {!state.busy && <ArrowRight size={18} aria-hidden />}
     </Button>
   )
   const describedBy = error ? `${id}-error` : undefined
@@ -48,7 +51,7 @@ export function Composer({ compact = false }: { compact?: boolean }) {
   )
   const counter = (
     <p className={`text-sm tabular-nums ${draft.text.length > MAX_CLAIM_LENGTH ? 'font-semibold text-bad' : 'text-muted'}`}>
-      {draft.text.length.toLocaleString()} / {MAX_CLAIM_LENGTH.toLocaleString()}
+      {formatNumber(draft.text.length)} / {formatNumber(MAX_CLAIM_LENGTH)}
     </p>
   )
 
@@ -64,7 +67,7 @@ export function Composer({ compact = false }: { compact?: boolean }) {
             autoComplete="off"
             value={draft.link}
             onChange={(event) => edit({ link: event.target.value })}
-            placeholder="Paste an article or social post link"
+            placeholder={t('Paste an article or social post link')}
             aria-invalid={!!error}
             aria-describedby={describedBy}
             className="field pl-11"
@@ -80,7 +83,7 @@ export function Composer({ compact = false }: { compact?: boolean }) {
           dir="auto"
           value={draft.text}
           onChange={(event) => edit({ text: event.target.value })}
-          placeholder="Paste a claim or message, in any language"
+          placeholder={t('Paste a claim or message, in any language')}
           aria-invalid={!!error}
           aria-describedby={describedBy}
           className={`field block ${compact ? 'h-20! flex-1 resize-none max-sm:flex-none' : 'resize-y'}`}
@@ -125,12 +128,12 @@ export function Composer({ compact = false }: { compact?: boolean }) {
         >
           <div className={slot}>
             <label htmlFor={`${id}-${mode}`} className={compact ? 'sr-only' : 'mb-2 block font-semibold text-ink'}>
-              {mode === 'link' ? 'Article or social post link' : 'Claim or message'}
+              {mode === 'link' ? t('Article or social post link') : t('Claim or message')}
             </label>
             {fields}
             {compact ? (
               <div className="mt-1.5">
-                {errorText || (mode === 'text' ? counter : <p className="text-sm text-muted">Use the full address of a public page.</p>)}
+                {errorText || (mode === 'text' ? counter : <p className="text-sm text-muted">{t('Use the full address of a public page.')}</p>)}
               </div>
             ) : (
               errorText

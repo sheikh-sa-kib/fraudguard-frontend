@@ -10,6 +10,8 @@ import { Button } from './Button'
 import { INPUT_TYPES } from './InputType'
 import { MediaPreview } from './MediaPreview'
 import { SubmitFeedback } from './SubmitFeedback'
+import { t } from '../lib/i18n'
+import { useMessage } from '../lib/useLanguage'
 
 const OPTIONS: { id: CheckOption; label: string; detail: string }[] = [
   { id: 'claim', label: 'Claim accuracy', detail: 'Compare what it says with published sources.' },
@@ -33,7 +35,7 @@ export function FileReview({ file }: { file: File }) {
   const picker = useRef<HTMLInputElement>(null)
   const [duration, setDuration] = useState<number>()
   const [damaged, setDamaged] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useMessage()
   const kind = mediaKind(file)!
 
   const available = OPTIONS.filter((option) => option.id === 'claim' || kind !== 'pdf')
@@ -59,21 +61,21 @@ export function FileReview({ file }: { file: File }) {
         if (nothingChosen || damaged) return
         state.submit({ type: kind, value: file.name, file, context: draft.context.trim() || undefined, options: chosen, sampleId: draft.sampleId })
       }}
-      className="grid gap-8 lg:grid-cols-[56fr_44fr]"
+      className="grid gap-x-14 gap-y-8 lg:grid-cols-[56fr_44fr]"
     >
       <section aria-labelledby="your-file" className="min-w-0">
         <h2 id="your-file" className="mb-3 text-xl">
-          Your {INPUT_TYPES[kind].label === 'PDF' ? 'PDF' : INPUT_TYPES[kind].label.toLowerCase()}
+          {t('Your {type}', { type: kind === 'pdf' ? t('PDF') : t(INPUT_TYPES[kind].label).toLowerCase() })}
         </h2>
         <motion.div initial={{ opacity: 0, scale: 0.985 }} animate={{ opacity: 1, scale: 1 }}>
           {url ? (
             <MediaPreview
-              asset={{ kind, src: url, alt: `Preview of ${file.name}`, filename: file.name }}
+              asset={{ kind, src: url, alt: t('Preview of {name}', { name: file.name }), filename: file.name }}
               onDuration={setDuration}
               onError={() => kind === 'image' && setDamaged(true)}
             />
           ) : (
-            <div className="skeleton aspect-video rounded-panel" />
+            <div className="skeleton aspect-video" />
           )}
         </motion.div>
         <div className="mt-3 flex flex-wrap items-center gap-x-1">
@@ -85,11 +87,11 @@ export function FileReview({ file }: { file: File }) {
             </p>
           </div>
           <Button variant="ghost" onClick={() => picker.current?.click()}>
-            Replace file
+            {t('Replace file')}
           </Button>
           <button
             type="button"
-            aria-label={`Remove ${file.name}`}
+            aria-label={t('Remove {name}', { name: file.name })}
             onClick={() => update({ file: null, sampleId: undefined, context: '' })}
             className="grid size-11 place-items-center rounded-control text-body transition-colors hover:bg-bad-bg hover:text-bad"
           >
@@ -101,7 +103,7 @@ export function FileReview({ file }: { file: File }) {
             accept={ACCEPT}
             className="sr-only"
             tabIndex={-1}
-            aria-label="Choose a replacement file"
+            aria-label={t('Choose a replacement file')}
             onChange={(event) => {
               replace(event.target.files?.[0])
               event.target.value = ''
@@ -110,14 +112,14 @@ export function FileReview({ file }: { file: File }) {
         </div>
         {(error || damaged) && (
           <p role="alert" className="mt-2 text-sm font-medium text-bad">
-            {error ?? 'This image can’t be opened. It may be damaged. Replace it to continue.'}
+            {error ?? t('This image can’t be opened. It may be damaged. Replace it to continue.')}
           </p>
         )}
       </section>
 
-      <div className="min-w-0 self-start rounded-panel border border-line p-5 sm:p-6">
+      <div className="min-w-0 self-start">
         <fieldset aria-describedby={nothingChosen ? 'options-error' : undefined}>
-          <legend className="mb-3 text-xl font-bold tracking-tight text-ink">What should we check?</legend>
+          <legend className="mb-3 text-xl font-bold tracking-tight text-ink">{t('What should we check?')}</legend>
           {available.map((option) => (
             <label key={option.id} className="-mx-2 flex cursor-pointer gap-3 rounded-control p-2 transition-colors hover:bg-surface">
               <input
@@ -129,20 +131,20 @@ export function FileReview({ file }: { file: File }) {
                 className="mt-0.5 size-5 shrink-0"
               />
               <span>
-                <span className="block font-semibold text-ink">{option.label}</span>
-                <span className="block text-sm text-muted">{option.detail}</span>
+                <span className="block font-semibold text-ink">{t(option.label)}</span>
+                <span className="block text-sm text-muted">{t(option.detail)}</span>
               </span>
             </label>
           ))}
           {nothingChosen && (
             <p id="options-error" role="alert" className="mt-1 text-sm font-medium text-bad">
-              Choose at least one check.
+              {t('Choose at least one check.')}
             </p>
           )}
         </fieldset>
-        <div className="mt-5 border-t border-line pt-5">
+        <div className="mt-5 border-t border-ink/15 pt-5">
           <label htmlFor="context" className="font-semibold text-ink">
-            Claim or context <span className="font-normal text-muted">(optional)</span>
+            {t('Claim or context')} <span className="font-normal text-muted">{t('(optional)')}</span>
           </label>
           <textarea
             id="context"
@@ -150,13 +152,13 @@ export function FileReview({ file }: { file: File }) {
             dir="auto"
             value={draft.context}
             onChange={(event) => update({ context: event.target.value })}
-            placeholder="What does it claim, and where did you see it?"
+            placeholder={t('What does it claim, and where did you see it?')}
             className="field mt-2 block resize-y"
           />
         </div>
-        <p className="mt-4 text-sm text-muted">Your file and this note are sent only when you start the check.</p>
+        <p className="mt-4 text-sm text-muted">{t('Your file and this note are sent only when you start the check.')}</p>
         <Button type="submit" busy={state.busy} disabled={nothingChosen || damaged} className="mt-4 w-full">
-          Start verification {!state.busy && <ArrowRight size={18} aria-hidden />}
+          {t('Start verification')} {!state.busy && <ArrowRight size={18} aria-hidden />}
         </Button>
         <SubmitFeedback state={state} />
       </div>

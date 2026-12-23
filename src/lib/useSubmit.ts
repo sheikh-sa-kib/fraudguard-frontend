@@ -4,6 +4,7 @@ import { ApiError } from './contract'
 import { useDraft } from './draft'
 import { useStartCheck } from './queries'
 import type { CheckRequest } from './types'
+import { t } from './i18n'
 
 /** One submission path for every input on the site. Ignores repeated clicks while a request is open. */
 export function useSubmit() {
@@ -31,7 +32,7 @@ export function useSubmit() {
     submit,
     busy: start.isPending,
     demoOnly: error instanceof ApiError && error.kind === 'demo_only',
-    errorMessage: error ? (error instanceof ApiError ? error.message : 'Something went wrong. Try again.') : null,
+    errorMessage: error ? (error instanceof ApiError ? t(error.message) : t('Something went wrong. Try again.')) : null,
     reset: start.reset,
   }
 }

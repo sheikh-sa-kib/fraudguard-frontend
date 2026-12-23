@@ -1,12 +1,17 @@
 import { API_BASE_URL, IS_DEMO } from '../config'
 import { ApiError, type Api } from './contract'
 import { demoApi } from './demo/client'
+import { language } from './i18n'
 
 export function createHttpApi(baseUrl: string, fetcher: typeof fetch = (...args) => fetch(...args)): Api {
   async function call<T>(path: string, init?: RequestInit): Promise<T> {
     let response: Response
     try {
-      response = await fetcher(`${baseUrl}${path}`, { credentials: 'include', ...init })
+      response = await fetcher(`${baseUrl}${path}`, {
+        credentials: 'include',
+        ...init,
+        headers: { 'Accept-Language': language(), ...init?.headers },
+      })
     } catch {
       throw new ApiError('network', 'We couldn’t reach the service. Check your connection and try again.')
     }

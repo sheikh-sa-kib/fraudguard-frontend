@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { useToast } from '../components/Toast'
 import { api } from './api'
 import { ApiError } from './contract'
+import { language, t } from './i18n'
 import type { CheckRequest, CheckSummary, Job, Report } from './types'
 
 const POLL_MS = 1000
@@ -15,19 +16,28 @@ const isPermanent = (error: unknown) =>
 
 export const retry = (count: number, error: unknown) => !isPermanent(error) && count < 2
 
+/** Keeps the page as it is while the same content loads in another language. Keys end with the language. */
+const sameContent =
+  (key: readonly unknown[]) =>
+  <T,>(previous: T | undefined, query?: { queryKey: readonly unknown[] }) =>
+    query && key.slice(0, -1).every((part, i) => part === query.queryKey[i]) ? previous : undefined
+
 export const useChecks = () =>
   useQuery({
-    queryKey: ['checks'],
+    queryKey: ['checks', language()],
+    placeholderData: sameContent(['checks', language()]),
     queryFn: api.listChecks,
     refetchInterval: ({ state }) =>
       state.data?.some((check) => check.status === 'queued' || check.status === 'running') ? 3000 : false,
   })
 
-export const usePublicReports = () => useQuery({ queryKey: ['public'], queryFn: api.listPublic })
+export const usePublicReports = () => 
+  useQuery({ queryKey: ['public', language()], placeholderData: sameContent(['public', language()]), queryFn: api.listPublic })
 
 export const useReport = (id: string, scope: 'private' | 'public') =>
   useQuery({
-    queryKey: ['report', scope, id],
+    queryKey: ['report', scope, id, language()],
+    placeholderData: sameContent(['report', scope, id, language()]),
     queryFn: () => (scope === 'public' ? api.getPublicReport(id) : api.getReport(id)),
   })
 
@@ -35,7 +45,8 @@ export const useReport = (id: string, scope: 'private' | 'public') =>
 export function useJob(id: string) {
   const failures = useRef(0)
   return useQuery({
-    queryKey: ['job', id],
+    queryKey: ['job', id, language()],
+    placeholderData: sameContent(['job', id, language()]),
     queryFn: async () => {
       try {
         const job = await api.getJob(id)
@@ -68,7 +79,7 @@ export function useStartCheck() {
     },
     onSuccess: (job) => {
       attempt.current = null
-      client.setQueryData(['job', job.id], job)
+      client.setQueryData(['job', job.id, language()], job)
       void client.invalidateQueries({ queryKey: ['checks'] })
     },
   })
@@ -79,7 +90,7 @@ export function useCancelJob(id: string) {
   return useMutation({
     mutationFn: () => api.cancelJob(id),
     onSuccess: (job) => {
-      client.setQueryData(['job', id], job)
+      client.setQueryData(['job', id, language()], job)
       void client.invalidateQueries({ queryKey: ['checks'] })
     },
   })
@@ -108,12 +119,12 @@ export function useToggleSaved() {
     },
     onError: (_error, { reportId, saved }) => {
       apply(reportId, !saved)
-      toast({ message: saved ? 'Couldn’t save the report. Try again.' : 'Couldn’t remove the report. Try again.' })
+      toast({ message: saved ? t('Couldn’t save the report. Try again.') : t('Couldn’t remove the report. Try again.') })
     },
     onSuccess: (_data, { reportId, saved }) =>
       toast({
-        message: saved ? 'Report saved' : 'Removed from Saved',
-        action: { label: 'Undo', run: () => mutation.mutate({ reportId, saved: !saved }) },
+        message: saved ? t('Report saved') : t('Removed from Saved'),
+        action: { label: t('Undo'), run: () => mutation.mutate({ reportId, saved: !saved }) },
       }),
     onSettled: () => client.invalidateQueries({ queryKey: ['checks'] }),
   })

@@ -2,6 +2,7 @@ import { Link2, MessageSquareText, Upload } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import type { Mode } from '../lib/draft'
+import { t } from '../lib/i18n'
 
 const TABS = [
   { id: 'link', label: 'Link', icon: Link2 },
@@ -25,7 +26,7 @@ export function ModeTabs({ mode, onChange, children }: { mode: Mode; onChange: (
 
   return (
     <>
-      <div ref={list} role="tablist" aria-label="What to check" onKeyDown={onKeyDown} className="flex border-b border-violet/20">
+      <div ref={list} role="tablist" aria-label={t('What to check')} onKeyDown={onKeyDown} className="flex border-b border-brand/20">
         {TABS.map(({ id: tab, label, icon: Icon }) => {
           const selected = tab === mode
           return (
@@ -38,11 +39,11 @@ export function ModeTabs({ mode, onChange, children }: { mode: Mode; onChange: (
               aria-controls={`${id}-panel`}
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(tab)}
-              className={`relative flex min-h-12 items-center gap-2 px-3 font-semibold whitespace-nowrap transition-colors duration-150 sm:px-5 ${selected ? 'text-violet' : 'text-body hover:text-violet'}`}
+              className={`relative flex min-h-12 items-center gap-2 px-3 font-semibold whitespace-nowrap transition-colors duration-150 sm:px-5 ${selected ? 'text-brand' : 'text-body hover:text-brand'}`}
             >
               <Icon size={19} aria-hidden className="max-[22rem]:hidden" />
-              {label}
-              {selected && <motion.span layoutId={`${id}-line`} className="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-violet" />}
+              {t(label)}
+              {selected && <motion.span layoutId={`${id}-line`} className="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-brand" />}
             </button>
           )
         })}

@@ -1,6 +1,8 @@
 /**
  * Fictional sample data. Every person, publisher, place and event here is invented.
  * Citations point to local example pages, never to made-up live URLs.
+ * Photos in public/demo are CC0, from Wikimedia Commons, rawpixel and StockSnap.
+ * Bangla text is in ./bn.ts.
  */
 import type { InputType, JobStatus, Report } from '../types'
 
@@ -32,7 +34,7 @@ export const SAMPLES: Sample[] = [
     status: 'completed',
     ageMinutes: 8,
     thumbnail: '/demo/tram.webp',
-    thumbnailAlt: 'Green and white tram on a cobbled street',
+    thumbnailAlt: 'Orange wooden tram on a sunny street',
     hasMedia: true,
     input: { type: 'video', value: 'tram-announcement.mp4', context: TRAM_CLAIM },
     report: {
@@ -40,6 +42,7 @@ export const SAMPLES: Sample[] = [
       claim: 'Free tram rides start this Friday',
       input: { type: 'video', value: 'tram-announcement.mp4', context: TRAM_CLAIM },
       verdict: 'misleading',
+      found: 'It was one day, in June 2024',
       summary: 'The offer was real, but it lasted one day in 2024. Nothing we found supports free rides this Friday.',
       correction: [
         { text: 'City Transit ran free trams for one day in June 2024 to mark the network’s centenary.', cites: [2] },
@@ -63,8 +66,8 @@ export const SAMPLES: Sample[] = [
       media: {
         kind: 'video',
         src: '/demo/tram-announcement.mp4',
-        poster: '/demo/tram.webp',
-        alt: 'Green and white tram on a cobbled street',
+        poster: '/demo/tram-large.webp',
+        alt: 'Orange wooden tram on a sunny street',
         filename: 'tram-announcement.mp4',
       },
       mediaAssessment: {
@@ -126,7 +129,7 @@ export const SAMPLES: Sample[] = [
     status: 'completed',
     ageMinutes: 130,
     thumbnail: '/demo/moon.webp',
-    thumbnailAlt: 'Full moon above snow-covered mountains',
+    thumbnailAlt: 'Full moon in a teal sky',
     hasMedia: false,
     input: { type: 'link', value: 'https://northfield-observer.example/lunar-eclipse' },
     report: {
@@ -134,6 +137,7 @@ export const SAMPLES: Sample[] = [
       claim: 'A lunar eclipse is visible this weekend',
       input: { type: 'link', value: 'https://northfield-observer.example/lunar-eclipse' },
       verdict: 'verified',
+      found: 'True, two observatories agree',
       summary: 'Two independent observatories list the eclipse for this weekend, and the times in the article match.',
       correction: [
         { text: 'The eclipse peaks late on Saturday night and can be seen without equipment.', cites: [1] },
@@ -174,7 +178,7 @@ export const SAMPLES: Sample[] = [
     status: 'completed',
     ageMinutes: 1500,
     thumbnail: '/demo/waterfall.webp',
-    thumbnailAlt: 'Waterfall running down a green cliff',
+    thumbnailAlt: 'Waterfall running down a green hillside',
     hasMedia: true,
     input: { type: 'image', value: 'waterfall.webp', context: 'This waterfall flows uphill.' },
     report: {
@@ -182,13 +186,14 @@ export const SAMPLES: Sample[] = [
       claim: 'This waterfall flows uphill',
       input: { type: 'image', value: 'waterfall.webp', context: 'This waterfall flows uphill.' },
       verdict: 'false',
+      found: 'It’s wind lifting the spray',
       summary: 'The water falls normally. Strong wind sometimes blows spray back over the cliff, which can look like it is rising.',
       correction: [
         { text: 'Rangers describe a wind effect that lifts spray on stormy days.', cites: [1] },
         { text: 'The river itself always runs down the cliff.', cites: [1, 2] },
       ],
       findings: [],
-      media: { kind: 'image', src: '/demo/waterfall.webp', alt: 'Waterfall running down a green cliff', filename: 'waterfall.webp' },
+      media: { kind: 'image', src: '/demo/waterfall-large.webp', alt: 'Waterfall running down a green hillside', filename: 'waterfall.webp' },
       mediaAssessment: {
         result: 'no_strong_signs',
         summary: 'We found no strong signs of AI generation or editing. That isn’t proof the photo is authentic, and the caption is still false.',
@@ -237,6 +242,7 @@ export const SAMPLES: Sample[] = [
       claim: 'A band’s leaked message announces a surprise stadium show',
       input: { type: 'audio', value: 'leaked-announcement.mp3', context: 'The band is announcing a surprise stadium show.' },
       verdict: 'unverified',
+      found: 'Nothing confirms it or rules it out',
       summary: 'We found nothing that confirms or rules out the show. The voice in the clip has signs of AI generation.',
       notEstablished:
         'Neither the band nor the venue has published anything about a show on this date. That isn’t enough to call the claim false, so treat it as unconfirmed.',
@@ -279,6 +285,8 @@ export const SAMPLES: Sample[] = [
     inputType: 'text',
     status: 'completed',
     ageMinutes: 2900,
+    thumbnail: '/demo/classroom.webp',
+    thumbnailAlt: 'Row of empty school desks',
     hasMedia: false,
     input: { type: 'text', value: 'আগামী রবিবার থেকে শহরের সব স্কুল এক মাসের জন্য বন্ধ থাকবে। সবাইকে জানিয়ে দিন।' },
     report: {
@@ -286,6 +294,7 @@ export const SAMPLES: Sample[] = [
       claim: 'আগামী রবিবার থেকে শহরের সব স্কুল এক মাসের জন্য বন্ধ থাকবে',
       input: { type: 'text', value: 'আগামী রবিবার থেকে শহরের সব স্কুল এক মাসের জন্য বন্ধ থাকবে। সবাইকে জানিয়ে দিন।' },
       verdict: 'false',
+      found: 'Classes continue as normal',
       summary: 'The message says all city schools will close for a month from Sunday. The education office says classes continue as normal.',
       correction: [
         { text: 'The education office published a notice saying no closure is planned.', cites: [1] },
@@ -325,6 +334,8 @@ export const SAMPLES: Sample[] = [
     inputType: 'text',
     status: 'completed',
     ageMinutes: 5900,
+    thumbnail: '/demo/bridge.webp',
+    thumbnailAlt: 'Footbridge high above a city river',
     hasMedia: false,
     input: { type: 'text', value: 'The new river bridge opened in March and cut commute times in half!' },
     report: {
@@ -332,6 +343,7 @@ export const SAMPLES: Sample[] = [
       claim: 'The new river bridge opened in March and cut commutes in half',
       input: { type: 'text', value: 'The new river bridge opened in March and cut commute times in half!' },
       verdict: 'misleading',
+      found: 'Commutes are about 12% shorter',
       summary: 'The opening date is right. The effect on commutes is much smaller than claimed.',
       correction: [
         { text: 'The bridge opened to traffic in March 2026.', cites: [1] },
@@ -374,6 +386,8 @@ export const SAMPLES: Sample[] = [
     inputType: 'pdf',
     status: 'completed',
     ageMinutes: 11600,
+    thumbnail: '/demo/library.webp',
+    thumbnailAlt: 'Library aisle between tall bookshelves',
     hasMedia: false,
     input: { type: 'pdf', value: 'library-notice.pdf' },
     report: {
@@ -381,6 +395,7 @@ export const SAMPLES: Sample[] = [
       claim: 'The city library is scrapping late fees',
       input: { type: 'pdf', value: 'library-notice.pdf' },
       verdict: 'verified',
+      found: 'True, late fees end in January',
       summary: 'The notice matches the library’s own announcement, including the start date.',
       correction: [{ text: 'Late fees end in January 2027. Charges for lost books stay in place.', cites: [1] }],
       findings: [],

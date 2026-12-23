@@ -1,5 +1,6 @@
 import { ApiError, type Api } from '../contract'
 import type { CheckSummary, Job, Report, Stage } from '../types'
+import { localize, sampleBn } from './bn'
 import { SAMPLES, TRAM_CLAIM, findSample, type Sample } from './fixtures'
 
 export const STAGE_MS = 2200
@@ -72,7 +73,7 @@ export function buildJob(run: Run, now = Date.now()): Job {
     return { ...label, state: index === step ? 'active' : 'queued' }
   })
   const status = failed ? 'failed' : done ? 'completed' : cancelled ? 'cancelled' : 'running'
-  return {
+  return localize({
     id: run.id,
     status,
     input: sample.input,
@@ -82,11 +83,11 @@ export function buildJob(run: Run, now = Date.now()): Job {
     reportId: done ? sample.report?.id : undefined,
     error: failed ? sample.failure : undefined,
     canCancel: status === 'running',
-  }
+  } satisfies Job)
 }
 
 function toReport(sample: Sample): Report {
-  return { ...sample.report!, checkedAt: seededAt(sample), saved: savedIds().includes(sample.id) }
+  return { ...localize(sample.report!), checkedAt: seededAt(sample), saved: savedIds().includes(sample.id) }
 }
 
 function summarize(sample: Sample): CheckSummary {
@@ -94,13 +95,14 @@ function summarize(sample: Sample): CheckSummary {
     id: sample.id,
     jobId: `seed-${sample.id}`,
     reportId: sample.report?.id,
-    title: sample.report?.claim ?? sample.input.value,
+    title: localize(sample.report?.claim ?? sample.input.value),
     inputType: sample.inputType,
     status: sample.status,
     verdict: sample.report?.verdict,
+    found: localize(sample.report?.found),
     checkedAt: seededAt(sample),
     thumbnail: sample.thumbnail,
-    thumbnailAlt: sample.thumbnailAlt,
+    thumbnailAlt: localize(sample.thumbnailAlt),
     saved: savedIds().includes(sample.id),
     isPublic: sample.report?.isPublic ?? false,
   }
@@ -118,7 +120,7 @@ export const demoApi: Api = {
   async startCheck(request) {
     await wait()
     const sample = request.sampleId ? findSample(request.sampleId) : undefined
-    const untouched = sample?.id !== 'tram' || (request.context ?? '').trim() === TRAM_CLAIM
+    const untouched = sample?.id !== 'tram' || [TRAM_CLAIM, sampleBn[TRAM_CLAIM]].includes((request.context ?? '').trim())
     if (!sample || !untouched) {
       throw new ApiError('demo_only', 'Live checking isn’t connected yet, so we can’t check your own content.')
     }
@@ -150,6 +152,7 @@ export const demoApi: Api = {
         jobId: run.id,
         reportId: job.reportId,
         verdict: job.reportId ? sample.report?.verdict : undefined,
+        found: job.reportId ? localize(sample.report?.found) : undefined,
         status: job.status,
         checkedAt: new Date(run.startedAt).toISOString(),
       }

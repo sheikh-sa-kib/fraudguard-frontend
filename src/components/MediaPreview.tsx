@@ -1,12 +1,13 @@
 import { FileText, ImageOff } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { MediaAsset } from '../lib/types'
+import { t } from '../lib/i18n'
 
-const FRAME = 'aspect-video w-full rounded-panel bg-aubergine object-contain'
+const FRAME = 'aspect-video w-full bg-night object-contain'
 
 function Fallback({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid aspect-video w-full place-items-center rounded-panel bg-lavender p-6 text-center text-violet">
+    <div className="grid aspect-video w-full place-items-center bg-tint p-6 text-center text-brand">
       <div className="flex max-w-full flex-col items-center gap-3">
         {icon}
         <p className="max-w-full font-semibold break-words">{children}</p>
@@ -21,7 +22,7 @@ export function Waveform({ className = '' }: { className?: string }) {
   return (
     <svg viewBox="0 0 176 100" preserveAspectRatio="none" className={className} aria-hidden>
       {BARS.map((height, i) => (
-        <rect key={i} x={i * 4 + 1} y={50 - height / 2} width="2" height={height} rx="1" fill="#A974F5" />
+        <rect key={i} x={i * 4 + 1} y={50 - height / 2} width="2" height={height} rx="1" fill="#5FE0A5" />
       ))}
     </svg>
   )
@@ -44,7 +45,7 @@ export function MediaPreview({
   }
 
   if (kind === 'pdf') return <Fallback icon={<FileText size={44} aria-hidden />}>{filename ?? alt}</Fallback>
-  if (src && failedSrc === src) return <Fallback icon={<ImageOff size={40} aria-hidden />}>Preview isn’t available for this file.</Fallback>
+  if (src && failedSrc === src) return <Fallback icon={<ImageOff size={40} aria-hidden />}>{t('Preview isn’t available for this file.')}</Fallback>
 
   if (kind === 'image') return <img src={src} alt={alt} onError={fail} className={FRAME} />
   if (kind === 'video')
@@ -62,7 +63,7 @@ export function MediaPreview({
       />
     )
   return (
-    <div className="flex aspect-video w-full flex-col justify-center gap-5 rounded-panel bg-aubergine p-6">
+    <div className="flex aspect-video w-full flex-col justify-center gap-5 bg-night p-6">
       <Waveform className="h-2/5 w-full" />
       {src ? (
         <audio
@@ -75,7 +76,7 @@ export function MediaPreview({
           className="w-full"
         />
       ) : (
-        <p className="text-center text-sm text-lilac">The recording isn’t included with this sample.</p>
+        <p className="text-center text-sm text-mist">{t('The recording isn’t included with this sample.')}</p>
       )}
     </div>
   )

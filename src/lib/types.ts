@@ -70,6 +70,8 @@ export interface CheckSummary {
   inputType: InputType
   status: JobStatus
   verdict?: Verdict
+  /** What the evidence shows, in one short line. Optional: the verdict stands alone without it. */
+  found?: string
   checkedAt: string
   thumbnail?: string
   thumbnailAlt?: string
@@ -113,6 +115,8 @@ export interface Report {
   input: SubmittedInput
   checkedAt: string
   verdict: Verdict
+  /** Same line as CheckSummary.found. */
+  found?: string
   summary: string
   correction?: CitedText[]
   /** Shown instead of a correction when the evidence is too thin. */

@@ -43,7 +43,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               {toast.action && (
                 <button
                   type="button"
-                  className="min-h-10 rounded-lg px-3 font-semibold text-lilac hover:bg-white/10"
+                  className="min-h-10 rounded-lg px-3 font-semibold text-mist hover:bg-white/10"
                   onClick={() => {
                     setToast(null)
                     setPaused(false)

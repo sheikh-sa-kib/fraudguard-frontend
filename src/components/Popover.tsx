@@ -81,7 +81,7 @@ export function Popover({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: place.up ? 4 : -4, scale: 0.98, transition: { duration: 0.13 } }}
       style={{ transformOrigin: place.up ? 'bottom' : 'top', ...place.style, ...style }}
-      className={`thin-scroll fixed inset-auto m-0 overflow-hidden overscroll-contain rounded-2xl border border-line bg-white text-ink shadow-[0_18px_40px_-12px_rgb(35_8_63/0.28)] ${className}`}
+      className={`thin-scroll fixed inset-auto m-0 overflow-hidden overscroll-contain rounded-2xl border border-line bg-white text-ink shadow-[0_18px_40px_-12px_rgb(17_23_25/0.28)] ${className}`}
       {...props}
     />
   )

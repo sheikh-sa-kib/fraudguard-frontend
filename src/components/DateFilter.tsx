@@ -2,10 +2,11 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { fromDay, toDay, type Filters } from '../lib/filters'
-import { formatRange } from '../lib/format'
+import { dateFormat, formatNumber, formatRange } from '../lib/format'
 import { Button } from './Button'
 import { Popover, placeBy, type Place } from './Popover'
 import { Select } from './Select'
+import { t } from '../lib/i18n'
 
 type Dates = Pick<Filters, 'days' | 'from' | 'to'>
 
@@ -32,7 +33,7 @@ export function DateFilter({ value, onChange }: { value: Dates; onChange: (dates
   return (
     <div>
       <Select
-        label="Date"
+        label={t('Date')}
         value={value.days}
         options={OPTIONS}
         display={value.days === 'custom' ? formatRange(fromDay(value.from), fromDay(value.to)) : undefined}
@@ -50,7 +51,7 @@ export function DateFilter({ value, onChange }: { value: Dates; onChange: (dates
             panelRef={panel}
             onClose={close}
             role="dialog"
-            aria-label="Choose dates"
+            aria-label={t('Choose dates')}
             tabIndex={-1}
             // Checked a moment later, because focus passes through nothing when the month changes.
             onBlur={() => setTimeout(() => panel.current && !panel.current.contains(document.activeElement) && close())}
@@ -77,13 +78,10 @@ export function DateFilter({ value, onChange }: { value: Dates; onChange: (dates
   )
 }
 
-const monthName = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' })
-const fullDay = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-const weekday = (style: 'narrow' | 'long') =>
-  // 4 January 2026 is a Sunday.
-  Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(undefined, { weekday: style }).format(new Date(2026, 0, 4 + i)))
-const WEEKDAYS = weekday('narrow')
-const WEEKDAYS_LONG = weekday('long')
+const monthName = () => dateFormat({ month: 'long', year: 'numeric' })
+const fullDay = () => dateFormat({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+/** 4 January 2026 is a Sunday. */
+const weekday = (index: number, style: 'narrow' | 'long') => dateFormat({ weekday: style }).format(new Date(2026, 0, 4 + index))
 
 const addDays = (day: string, count: number) => {
   const date = fromDay(day)
@@ -160,27 +158,27 @@ function Calendar({ from, to, onApply, onCancel }: { from: string; to: string; o
   const low = other < start ? other : start
   const high = other < start ? start : other
 
-  const arrow = 'grid size-10 place-items-center rounded-control text-violet transition-colors hover:bg-lavender aria-disabled:cursor-not-allowed aria-disabled:text-line aria-disabled:hover:bg-transparent'
+  const arrow = 'grid size-10 place-items-center rounded-control text-brand transition-colors hover:bg-tint aria-disabled:cursor-not-allowed aria-disabled:text-line aria-disabled:hover:bg-transparent'
 
   return (
     <>
       <div className="mb-1 flex items-center justify-between">
-        <button type="button" aria-label="Previous month" onClick={() => go(addMonths(cursor, -1), false)} className={arrow}>
+        <button type="button" aria-label={t('Previous month')} onClick={() => go(addMonths(cursor, -1), false)} className={arrow}>
           <ChevronLeft size={20} aria-hidden />
         </button>
         <p aria-live="polite" className="font-semibold">
-          {monthName.format(first)}
+          {monthName().format(first)}
         </p>
-        <button type="button" aria-label="Next month" aria-disabled={isLatest} onClick={() => !isLatest && go(addMonths(cursor, 1), false)} className={arrow}>
+        <button type="button" aria-label={t('Next month')} aria-disabled={isLatest} onClick={() => !isLatest && go(addMonths(cursor, 1), false)} className={arrow}>
           <ChevronRight size={20} aria-hidden />
         </button>
       </div>
 
-      <div ref={grid} role="grid" aria-label={monthName.format(first)} onKeyDown={onKeyDown} onPointerLeave={() => setHover('')}>
+      <div ref={grid} role="grid" aria-label={monthName().format(first)} onKeyDown={onKeyDown} onPointerLeave={() => setHover('')}>
         <div role="row" className="grid grid-cols-7">
-          {WEEKDAYS.map((name, i) => (
-            <span key={i} role="columnheader" aria-label={WEEKDAYS_LONG[i]} className="grid h-7 place-items-center text-xs font-semibold text-muted">
-              {name}
+          {Array.from({ length: 7 }, (_, i) => (
+            <span key={i} role="columnheader" aria-label={weekday(i, 'long')} className="grid h-7 place-items-center text-xs font-semibold text-muted">
+              {weekday(i, 'narrow')}
             </span>
           ))}
         </div>
@@ -196,22 +194,22 @@ function Calendar({ from, to, onApply, onCancel }: { from: string; to: string; o
                     key={i}
                     role="gridcell"
                     aria-selected={!!start && day >= low && day <= high}
-                    className={`${inside ? 'bg-lavender' : ''} ${day === low ? 'rounded-l-full' : ''} ${day === high ? 'rounded-r-full' : ''}`}
+                    className={`${inside ? 'bg-tint' : ''} ${day === low ? 'rounded-l-full' : ''} ${day === high ? 'rounded-r-full' : ''}`}
                   >
                     <button
                       type="button"
                       data-day={day}
                       tabIndex={day === cursor ? 0 : -1}
                       disabled={day > today}
-                      aria-label={fullDay.format(fromDay(day))}
+                      aria-label={fullDay().format(fromDay(day))}
                       aria-current={day === today ? 'date' : undefined}
                       onClick={() => pick(day)}
                       onPointerEnter={() => setHover(day)}
-                      className={`mx-auto grid size-9 place-items-center rounded-full text-sm tabular-nums transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 disabled:text-[#b3a9bd] ${
-                        edge ? 'bg-violet font-semibold text-white' : `enabled:hover:bg-lavender-2 ${day === today ? 'font-bold text-violet ring-1 ring-lilac ring-inset' : ''}`
+                      className={`mx-auto grid size-9 place-items-center rounded-full text-sm tabular-nums transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 disabled:text-[#a9b3b6] ${
+                        edge ? 'bg-brand font-semibold text-white' : `enabled:hover:bg-tint-2 ${day === today ? 'font-bold text-brand ring-1 ring-mist ring-inset' : ''}`
                       }`}
                     >
-                      {Number(day.slice(8))}
+                      {formatNumber(Number(day.slice(8)))}
                     </button>
                   </div>
                 )
@@ -223,14 +221,14 @@ function Calendar({ from, to, onApply, onCancel }: { from: string; to: string; o
 
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-3">
         <p role="status" className="min-w-0 pl-1 text-sm">
-          {!start ? 'Pick a start date' : end ? formatRange(fromDay(start), fromDay(end)) : 'Pick an end date'}
+          {!start ? t('Pick a start date') : end ? formatRange(fromDay(start), fromDay(end)) : t('Pick an end date')}
         </p>
         <div className="flex shrink-0 gap-1">
           <Button variant="ghost" className="min-h-10 px-3" onClick={onCancel}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button className="min-h-10 px-4" disabled={!start} onClick={() => onApply(start, end || start)}>
-            Apply
+            {t('Apply')}
           </Button>
         </div>
       </div>
